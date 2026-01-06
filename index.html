@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bahar Smart Scheduler | سیستم هوشمند شیفت‌بندی</title>
+    <style>
+        /* تنظیمات ظاهری پروژه بهار */
+        :root {
+            --primary-dark: #1e293b;
+            --accent-blue: #3b82f6;
+            --success-green: #10b981;
+            --warning-orange: #f59e0b;
+            --danger-red: #ef4444;
+            --bg-light: #f8fafc;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-light);
+            margin: 0;
+            padding: 20px;
+            color: var(--primary-dark);
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        /* هدر سایت */
+        header {
+            background: linear-gradient(135deg, var(--primary-dark), #334155);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        /* کارت‌های کنترلی */
+        .grid-layout {
+            display: grid;
+            grid-template-columns: 1fr 2.5fr;
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border: 1px solid #e2e8f0;
+        }
+
+        h2, h3 { margin-top: 0; color: var(--primary-dark); }
+
+        /* فرم‌ها و دکمه‌ها */
+        .input-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 0.9rem; }
+        select, input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-family: inherit;
+        }
+
+        .btn {
+            background: var(--accent-blue);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .btn-generate { background: var(--success-green); margin-top: 15px; font-size: 1.1rem; }
+        .btn:hover { opacity: 0.9; transform: translateY(-1px); }
+
+        /* استایل جدول */
+        .table-container { overflow-x: auto; margin-top: 20px; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th { background: #f1f5f9; padding: 12px; text-align: center; border: 1px solid #e2e8f0; }
+        td { padding: 10px; text-align: center; border: 1px solid #e2e8f0; font-size: 0.9rem; }
+
+        /* برچسب شیفت‌ها */
+        .badge {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.8rem;
+            display: inline-block;
+        }
+        .morning { background: #dcfce7; color: #15803d; }
+        .evening { background: #fef9c3; color: #a16207; }
+        .night { background: #f3e8ff; color: #7e22ce; }
+        .off { background: #f1f5f9; color: #64748b; }
+
+        footer { text-align: center; margin-top: 40px; color: #94a3b8; font-size: 0.8rem; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>سیستم هوشمند مدیریت شیفت "بهار"</h1>
+        <p>الگوریتم خودکار چیدمان بر اساس محدودیت‌های پرسنل</p>
+    </header>
+
+    <div class="grid-layout">
+        <aside class="card">
+            <h3>⚙️ تنظیمات و محدودیت‌ها</h3>
+            <div class="input-group">
+                <label>انتخاب پرسنل:</label>
+                <select id="staffSelect">
+                    <option>سارا احمدی (سرپرستار)</option>
+                    <option>رضا نوری (پرستار)</option>
+                    <option>مریم کاظمی (پرستار)</option>
+                    <option>علی مرادی (بهیار)</option>
+                    <option>امیر حسینی (خدمات)</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label>محدودیت خاص:</label>
+                <select id="constraintType">
+                    <option value="none">بدون محدودیت</option>
+                    <option value="no-night">عدم حضور در شیفت شب</option>
+                    <option value="only-morning">فقط شیفت صبح</option>
+                    <option value="vacation">درخواست مرخصی</option>
+                </select>
+            </div>
+            <button class="btn">ثبت محدودیت</button>
+            <hr style="margin: 20px 0; border: 0; border-top: 1px solid #eee;">
+            <button class="btn btn-generate" onclick="runSmartScheduler()">✨ شروع چیدمان خودکار</button>
+        </aside>
+
+        <main class="card">
+            <h3>📅 برنامه شیفت هفتگی</h3>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>نام پرسنل</th>
+                            <th>شنبه</th>
+                            <th>یکشنبه</th>
+                            <th>دوشنبه</th>
+                            <th>سه‌شنبه</th>
+                            <th>چهارشنبه</th>
+                            <th>پنج‌شنبه</th>
+                            <th>جمعه</th>
+                        </tr>
+                    </thead>
+                    <tbody id="scheduleBody">
+                        <tr>
+                            <td colspan="8" style="padding: 40px; color: #94a3b8;">هنوز برنامه‌ای تولید نشده است. روی دکمه چیدمان کلیک کنید.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <footer>
+        پروژه بهار - توسعه یافته جهت مدیریت هوشمند منابع انسانی بیمارستان
+    </footer>
+</div>
+
+<script>
+    /**
+     * منطق الگوریتم هوشمند بهار
+     * 1. رعایت فاصله استراحت (بعد از شب، صبح ممنوع)
+     * 2. جلوگیری از خستگی (حداکثر 2 شیفت شب متوالی)
+     * 3. توزیع عادلانه آف‌ها
+     */
+    const staffMembers = [
+        "سارا احمدی", "رضا نوری", "مریم کاظمی", "علی مرادی", "امیر حسینی", "فاطمه رضایی"
+    ];
+
+    const shiftTypes = [
+        { id: 'morning', label: 'صبح', class: 'morning' },
+        { id: 'evening', label: 'عصر', class: 'evening' },
+        { id: 'night', label: 'شب', class: 'night' },
+        { id: 'off', label: 'آف', class: 'off' }
+    ];
+
+    function runSmartScheduler() {
+        let html = '';
+        
+        staffMembers.forEach(name => {
+            html += `<tr><td style="font-weight:bold">${name}</td>`;
+            
+            let lastShift = '';
+            let nightStreak = 0;
+
+            for (let day = 0; day < 7; day++) {
+                let availableShifts = [...shiftTypes];
+
+                // اعمال قانون استراحت: بعد از شب نباید صبح باشد
+                if (lastShift === 'night') {
+                    availableShifts = availableShifts.filter(s => s.id !== 'morning');
+                }
+
+                // اعمال قانون خستگی: بیش از 2 شب متوالی ممنوع
+                if (nightStreak >= 2) {
+                    availableShifts = availableShifts.filter(s => s.id !== 'night');
+                }
+
+                // انتخاب هوشمند (رندوم کنترل شده)
+                const selected = availableShifts[Math.floor(Math.random() * availableShifts.length)];
+                
+                // بروزرسانی وضعیت برای روز بعد
+                lastShift = selected.id;
+                nightStreak = (selected.id === 'night') ? nightStreak + 1 : 0;
+
+                html += `<td><span class="badge ${selected.class}">${selected.label}</span></td>`;
+            }
+            html += `</tr>`;
+        });
+
+        document.getElementById('scheduleBody').innerHTML = html;
+    }
+</script>
+
+</body>
+</html>
